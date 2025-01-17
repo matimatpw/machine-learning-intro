@@ -1,6 +1,21 @@
-import numpy as np
 import pandas as pd
+import numpy as np
 from sklearn.utils import resample
+from sklearn.model_selection import train_test_split
+from data import X_wine_categorized
+
+
+wine_data = pd.read_csv('WineQT.csv')
+mobile_data = pd.read_csv('train.csv')
+
+X_wine_categorized
+y_wine = wine_data['quality']
+
+X_mobile = mobile_data.drop(columns=['price_range'])
+y_mobile = mobile_data['price_range']
+
+X_train_wine, X_test_wine, y_train_wine, y_test_wine = train_test_split(X_wine_categorized, y_wine, test_size=0.2, random_state=42)
+X_train_mobile, X_test_mobile, y_train_mobile, y_test_mobile = train_test_split(X_mobile, y_mobile, test_size=0.2, random_state=42)
 
 def entropy(y):
     _, counts = np.unique(y, return_counts=True)
@@ -34,7 +49,7 @@ def attribute_ranking(data, target, num_trees=100, max_depth=None):
     attribute_counts = {attr: 0 for attr in data.columns if attr != target}
 
     for _ in range(num_trees):
-        subset = resample(data, n_samples=2)
+        subset = resample(data, n_samples=10)
         X = subset.drop(columns=target)
         y = subset[target]
 
@@ -44,6 +59,7 @@ def attribute_ranking(data, target, num_trees=100, max_depth=None):
     return sorted(attribute_counts.items(), key=lambda x: x[1], reverse=True)
 
 def count_attributes(tree, attribute_counts):
+    # print(attribute_counts)
     if not isinstance(tree, dict):
         return
     for attr, branches in tree.items():
@@ -51,23 +67,28 @@ def count_attributes(tree, attribute_counts):
         for branch in branches.values():
             count_attributes(branch, attribute_counts)
 
+def predict(tree, row):
+    if not isinstance(tree, dict):
+        return tree
+    attribute = next(iter(tree))
+    if row[attribute] in tree[attribute]:
+        return predict(tree[attribute][row[attribute]], row)
+    else:
+        return None
 
-def generate_dataset(num_samples=1000, num_attributes=8, random_state=42):
-    np.random.seed(random_state)
 
-    data = {}
 
-    for i in range(num_attributes):
-        data[f"Feature_{i+1}"] = np.random.uniform(0, 100, size=num_samples)
+# print(wine_data['quality'])
+wine_categorized = X_wine_categorized.copy()
+wine_categorized['quality'] = y_wine
+# wine_data['quality'] = y_wine
+wine_ranking = attribute_ranking(wine_categorized, target='quality', num_trees=50)
+print("Ranking atrybutów (Wine):", wine_ranking)
 
-    data['Target'] = np.random.choice([0, 1], size=num_samples)
+# mobile_data['price_range'] = y_mobile
+# mobile_ranking = attribute_ranking(mobile_data, target='price_range', num_trees=50)
+# print("Ranking atrybutów (Mobile):", mobile_ranking)
 
-    df = pd.DataFrame(data)
 
-    return df
-
-if __name__ == "__main__":
-    dataset = generate_dataset(num_samples=12, num_attributes=4, random_state=45)
-    print(dataset.head())
-    ranking = attribute_ranking(dataset, target='Target', num_trees=50)
-    print("Ranking atrybutów:", ranking)
+# print(X_train_wine)
+# print(y_train_wine)
