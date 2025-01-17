@@ -2,20 +2,10 @@ import pandas as pd
 import numpy as np
 from sklearn.utils import resample
 from sklearn.model_selection import train_test_split
-from data import X_wine_categorized
+from data import X_wine, y_wine, X_mobile, y_mobile
 
 
-wine_data = pd.read_csv('WineQT.csv')
-mobile_data = pd.read_csv('train.csv')
 
-X_wine_categorized
-y_wine = wine_data['quality']
-
-X_mobile = mobile_data.drop(columns=['price_range'])
-y_mobile = mobile_data['price_range']
-
-X_train_wine, X_test_wine, y_train_wine, y_test_wine = train_test_split(X_wine_categorized, y_wine, test_size=0.2, random_state=42)
-X_train_mobile, X_test_mobile, y_train_mobile, y_test_mobile = train_test_split(X_mobile, y_mobile, test_size=0.2, random_state=42)
 
 def entropy(y):
     _, counts = np.unique(y, return_counts=True)
@@ -31,10 +21,13 @@ def information_gain(X, y, attribute):
     return entropy(y) - weighted_entropy
 
 def build_tree(X, y, depth=0, max_depth=None):
+    if len(X.columns) == 0:
+        return np.bincount(y).argmax()
     if len(np.unique(y)) == 1 or (max_depth is not None and depth == max_depth):
         return np.unique(y)[0]
 
     gains = {attr: information_gain(X, y, attr) for attr in X.columns}
+
     best_attribute = max(gains, key=gains.get)
 
     tree = {best_attribute: {}}
@@ -45,50 +38,59 @@ def build_tree(X, y, depth=0, max_depth=None):
 
     return tree
 
-def attribute_ranking(data, target, num_trees=100, max_depth=None):
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+def attribute_ranking(data, target, num_trees=100, samples_per_tree=50, max_depth=None):
     attribute_counts = {attr: 0 for attr in data.columns if attr != target}
 
     for _ in range(num_trees):
-        subset = resample(data, n_samples=10)
+        subset = resample(data, n_samples=samples_per_tree)
         X = subset.drop(columns=target)
         y = subset[target]
+        X_train, X_test, y_train, _ = train_test_split(X, y, test_size=0.2, random_state=42)
 
-        tree = build_tree(X, y, max_depth=max_depth)
-        count_attributes(tree, attribute_counts)
+        tree = build_tree(X_train, y_train, max_depth=max_depth)
+        for _, X_value in X_test.iterrows():
+            predict_with_count(tree, attribute_counts, X_value)
 
     return sorted(attribute_counts.items(), key=lambda x: x[1], reverse=True)
 
-def count_attributes(tree, attribute_counts):
-    # print(attribute_counts)
-    if not isinstance(tree, dict):
-        return
-    for attr, branches in tree.items():
-        attribute_counts[attr] += 1
-        for branch in branches.values():
-            count_attributes(branch, attribute_counts)
 
-def predict(tree, row):
+def predict_with_count(tree, attribute_counts, X_value):
     if not isinstance(tree, dict):
         return tree
+
     attribute = next(iter(tree))
-    if row[attribute] in tree[attribute]:
-        return predict(tree[attribute][row[attribute]], row)
+    attribute_counts[attribute] = attribute_counts.get(attribute, 0) + 1
+
+    attribute_value = X_value[attribute]
+
+    if attribute_value in tree[attribute]:
+        return predict_with_count(tree[attribute][attribute_value], attribute_counts, X_value)
     else:
         return None
 
 
 
-# print(wine_data['quality'])
-wine_categorized = X_wine_categorized.copy()
-wine_categorized['quality'] = y_wine
-# wine_data['quality'] = y_wine
-wine_ranking = attribute_ranking(wine_categorized, target='quality', num_trees=50)
+wine_data = X_wine.copy()
+wine_data['quality'] = y_wine
+wine_ranking = attribute_ranking(wine_data, target='quality', num_trees=50, samples_per_tree=25)
 print("Ranking atrybutów (Wine):", wine_ranking)
 
-# mobile_data['price_range'] = y_mobile
-# mobile_ranking = attribute_ranking(mobile_data, target='price_range', num_trees=50)
-# print("Ranking atrybutów (Mobile):", mobile_ranking)
 
-
-# print(X_train_wine)
-# print(y_train_wine)
+mobile_data = X_mobile.copy()
+mobile_data['price_range'] = y_mobile
+mobile_ranking = attribute_ranking(mobile_data, target='price_range', num_trees=50, samples_per_tree=25)
+print("Ranking atrybutów (Mobile):", mobile_ranking)

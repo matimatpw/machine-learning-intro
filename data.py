@@ -1,7 +1,5 @@
 import pandas as pd
 import numpy as np
-from sklearn.utils import resample
-from sklearn.model_selection import train_test_split
 
 def categorize_into_intervals(df, num_intervals=8):
     categorized_df = df.copy()
@@ -15,21 +13,15 @@ def categorize_into_intervals(df, num_intervals=8):
             categorized_df[column] = pd.cut(categorized_df[column], bins=bins, labels=labels, include_lowest=True)
     return categorized_df
 
-# Load data
 wine_data = pd.read_csv('WineQT.csv')
 mobile_data = pd.read_csv('train.csv')
 
-# Process wine data
-X_wine = wine_data.drop(columns=['quality', 'Id'])
+X_wine_simple = wine_data.drop(columns=['quality', 'Id'])
+X_mobile_simple = mobile_data.drop(columns=['price_range'])
+
+# Ready
+X_wine = categorize_into_intervals(X_wine_simple)
 y_wine = wine_data['quality']
 
-# Categorize the attributes into intervals
-X_wine_categorized = categorize_into_intervals(X_wine)
-# X_wine_categorized['quality'] = y_wine
-print(X_wine_categorized['fixed acidity'])
-print(max(X_wine_categorized['fixed acidity']))
-print(min(X_wine_categorized['fixed acidity']))
-
-X_train_wine, X_test_wine, y_train_wine, y_test_wine = train_test_split(
-    X_wine_categorized, y_wine, test_size=0.2, random_state=42
-)
+X_mobile = categorize_into_intervals(X_mobile_simple)
+y_mobile = mobile_data['price_range']
