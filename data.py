@@ -26,7 +26,9 @@ y_wine = wine_data['quality']
 # Categorize the attributes into intervals
 X_wine_categorized = categorize_into_intervals(X_wine)
 # X_wine_categorized['quality'] = y_wine
-# print(X_wine_categorized)
+print(X_wine_categorized['fixed acidity'])
+print(max(X_wine_categorized['fixed acidity']))
+print(min(X_wine_categorized['fixed acidity']))
 
 X_train_wine, X_test_wine, y_train_wine, y_test_wine = train_test_split(
     X_wine_categorized, y_wine, test_size=0.2, random_state=42
