@@ -14,13 +14,13 @@ def categorize_into_intervals(df, num_intervals=8):
     return categorized_df
 
 wine_data = pd.read_csv('WineQT.csv')
-mobile_data = pd.read_csv('train.csv')
+mobile_data = pd.read_csv('mobile.csv')
 
 X_wine_simple = wine_data.drop(columns=['quality', 'Id'])
 X_mobile_simple = mobile_data.drop(columns=['price_range'])
 
 # Ready
-X_wine = categorize_into_intervals(X_wine_simple)
+X_wine = categorize_into_intervals(X_wine_simple, 8)
 y_wine = wine_data['quality']
 
 X_mobile = categorize_into_intervals(X_mobile_simple)
