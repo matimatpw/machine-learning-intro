@@ -30,14 +30,7 @@ def build_tree(X, y, depth=0, max_depth=None):
     for value in np.unique(X[best_attribute]):
         subset_X = X[X[best_attribute] == value].drop(columns=best_attribute)
         subset_y = y[X[best_attribute] == value]
-        try:
-            print(best_attribute)
-            print(value)
-            # print(subset_X)
-            # print(subset_y)
-            tree[best_attribute][value] = build_tree(subset_X, subset_y, depth + 1, max_depth)
-        except Exception as e:
-            print(e)
+        tree[best_attribute][value] = build_tree(subset_X, subset_y, depth + 1, max_depth)
 
     return tree
 
